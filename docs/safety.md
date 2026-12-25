@@ -10,12 +10,15 @@ Read this before you build the machine or connect a printer. A converted printer
 - The metal power supply box carries **wall voltage** on some of its screw terminals. Never touch them, and never open the box itself.
 - If you haven't wired a power supply before, ask someone who has, or a qualified electrician.
 - Fit the 2 amp fuse shown in the [wiring guide](https://loopscript-one.vercel.app/#/build/wiring). It is there to stop a fault from starting a fire.
+- **Installing with an Arduino (1.1.4 boards):** while the six wires are on, keep the printer unplugged from the wall and its own USB cable out. The Arduino must be the only thing that powers the board. Unplug the Arduino before you take the wires off.
 - Put the covers back on before you plug the printer in.
 - Stop using the machine if you smell burning, see smoke, or find a hot or damaged wire.
 
 ## Heat
 
 Loopscript never heats anything, and the guide has you unplug both heaters. Until you have done that, treat the nozzle and the bed as hot. They can burn you long after a print.
+
+If you put the printer's old firmware back, connect both heaters **and** both temperature sensors again before you heat anything.
 
 ## Moving parts
 

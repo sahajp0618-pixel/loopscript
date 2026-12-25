@@ -28,7 +28,7 @@ Loopscript moves motors and switches a vacuum pump, on a printer you have taken 
 
 The design is a prototype. The firmware has passed its tests in simulation, but it has not yet run on a real printer, and nobody has built the full set of parts.
 
-Changing your printer or its firmware may end its warranty. Ask the maker if that matters to you.
+You install the firmware at your own risk. It replaces what is on the printer's board, and a backup of the old firmware is not always possible. Changing your printer or its firmware may end its warranty. Ask the maker if that matters to you.
 
 If you are under 18, use Loopscript with a parent or guardian who agrees to these terms.
 

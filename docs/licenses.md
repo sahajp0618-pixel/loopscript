@@ -24,4 +24,4 @@ The app is built with **Electron** and **Chromium**. Their notices are inside th
 
 ## Printer firmware
 
-Loopscript's firmware was written from scratch. It contains no code from Marlin or any other printer firmware.
+Loopscript's firmware was written from scratch. It contains no code from Marlin or any other printer firmware. The version for the 1.1.4 board is built with the free tools for its chip, and a few small parts of them end up inside it. Their notices come with the setup package, in `Third-party notices.txt`.

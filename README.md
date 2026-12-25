@@ -82,7 +82,7 @@ Quit Loopscript, then install it again the same way. Your cards and settings sta
 
 ![Computer render of the finished machine, an Ender 3 with a pen holder and a row of pens](docs/machine.jpg)
 
-Read the **[Safety guide](docs/safety.md)** first. Then open **Setup** in the app. It walks you through putting Loopscript's own firmware on the printer and checking each part. It is made for the Ender 3 with a Creality 4.2.2 or 4.2.7 board.
+Read the **[Safety guide](docs/safety.md)** first. Then open **Setup** in the app. It walks you through putting Loopscript's own firmware on the printer and checking each part. It is made for the Ender 3 with a Creality 4.2.2, 4.2.7 or older V1.1.4 board. The newer two install from a memory card. The app installs the V1.1.4 over USB, and some of those boards also need an Arduino once, as a helper.
 
 > [!IMPORTANT]
 > The firmware has passed its tests in simulation, but it hasn't run on a real printer yet. Follow Setup step by step, and keep a hand near the power switch the first time.

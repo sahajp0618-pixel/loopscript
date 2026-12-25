@@ -101,6 +101,8 @@ Press **Message** on the left, then change the words on the right. When your pri
 
 Read the [Safety guide](safety.md) first. Then open [Setup](https://loopscript-one.vercel.app/#/setup) in the app and follow it from step 1. It shows you how to put Loopscript's firmware on the printer and checks each part with you.
 
+Loopscript works on Ender 3 boards marked **4.2.2**, **4.2.7** or **1.1.4**. The 1.1.4 is the older one. The app installs the firmware on it over a USB cable, and some of those boards also need an Arduino once, as a helper. Setup starts with a free check that tells you.
+
 ## Install with one line instead
 
 If you have [Node.js](https://nodejs.org), you can skip the warnings. Open **Terminal** on a Mac or **Command Prompt** on Windows, paste this line and press Return:
@@ -133,5 +135,6 @@ Your saved work stays on the computer. To delete that too, follow [Deleting your
 | Your handwriting wasn't read | Copy the whole paragraph, in capitals and small letters as shown. Use a dark pen and good light, and keep all four edges of the writing in the photo. |
 | A letter looks wrong | Press that letter on the Handwriting page and draw it again. |
 | No printer found | Turn the printer on and try another USB cable. Many cables only carry power. |
+| A firmware install stopped halfway | The printer's screen may stay blank. That is not permanent. Plug the cable back in and start the same step in Setup again. |
 
 Still stuck? Tell us on the [issues page](https://github.com/sahajp0618-pixel/loopscript/issues). It is public, so leave out anything private.

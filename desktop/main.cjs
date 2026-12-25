@@ -74,16 +74,19 @@ function setUpPrinterAccess(ses) {
   ses.setPermissionCheckHandler((_c, permission, origin) => ours(origin) && allowed.has(permission))
   ses.setPermissionRequestHandler((_c, permission, done, details) => done(allowed.has(permission) && details.requestingUrl.startsWith('app://loopscript/')))
   ses.setDevicePermissionHandler(({ deviceType, origin }) => deviceType === 'serial' && ours(origin))
-  ses.on('select-serial-port', async (event, ports, _contents, choose) => {
+  // The page says what it is about to talk to. It checks the chip at the other end before it writes anything.
+  const kind = (p) => /^(2341|2a03|9025|10755)$/i.test(String(p.vendorId)) ? 'Arduino' : p.displayName || 'USB device'
+  ses.on('select-serial-port', async (event, ports, contents, choose) => {
     event.preventDefault()
     const usb = ports.filter((p) => p.vendorId) // leaves out Bluetooth and built-in ports
+    const arduino = await contents.executeJavaScript('window.loopscriptPort').catch(() => '') === 'arduino', name = arduino ? 'Arduino' : 'printer'
     if (!usb.length) {
       choose('')
-      await dialog.showMessageBox(win, { type: 'info', message: 'No printer found', detail: 'Turn the printer on and plug in its USB cable, then press Connect again. If it still does not show up, try another cable. Many only carry power.' })
+      await dialog.showMessageBox(win, { type: 'info', message: `No ${name} found`, detail: arduino ? 'Plug the Arduino into this computer with its USB cable, then press the button again. If it still does not show up, try another cable. Many only carry power.' : 'Turn the printer on and plug in its USB cable, then press the button again. If it still does not show up, try another cable. Many only carry power.' })
       return
     }
     if (usb.length === 1) { choose(usb[0].portId); return }
-    const { response } = await dialog.showMessageBox(win, { type: 'question', message: 'Which one is the printer?', detail: 'If you are not sure, unplug the others.', buttons: [...usb.map((p) => `${p.displayName || 'USB device'} (${p.portName})`), 'Cancel'], cancelId: usb.length, noLink: true })
+    const { response } = await dialog.showMessageBox(win, { type: 'question', message: `Which one is the ${name}?`, detail: 'A printer and a copy of an Arduino can have the same name here. If you are not sure, unplug the other one and press the button again.', buttons: [...usb.map((p) => `${kind(p)} (${p.portName})`), 'Cancel'], cancelId: usb.length, noLink: true })
     choose(usb[response]?.portId ?? '')
   })
 }
@@ -152,7 +155,7 @@ async function runSelfTest() {
     win.webContents.on('console-message', (e) => { if (e.level === 'error') result.errors.push(e.message) })
     await loaded
     result.pages.setup = await until(`!!document.querySelector('h1')`)
-    result.serial = await js(`'serial' in navigator`)
+    result.serial = await js(`'serial' in navigator && 'setSignals' in SerialPort.prototype`)
     result.font = await js(`document.fonts.ready.then(() => document.fonts.check('500 40px "Ysabeau Office Variable"'))`)
     result.agreement = await until(`!!document.querySelector('dialog[open]')`)
     await js(`[...document.querySelectorAll('dialog button')].find((b) => b.textContent === 'I agree').click()`)
@@ -161,7 +164,7 @@ async function runSelfTest() {
     result.practice = await until(`document.body.innerText.includes('Pretend printer: Ready')`)
     for (const [name, to, want] of [['studio', '/studio', 'Write cards'], ['handwriting', '/handwriting', 'your own handwriting'], ['pens', '/pens', 'your exact pen'], ['printers', '/printers', 'Ender 3'], ['build', '/build', 'Build the machine'], ['home', '/', 'endless loop'], ['install', '/install', 'orange arrows'], ['safety', '/safety', 'wall voltage'], ['terms', '/terms', 'No warranty'], ['privacy', '/privacy', 'never uploaded'], ['licenses', '/licenses', 'Open source software, in full']]) { go(to); result.pages[name] = await until(`document.body.innerText.replace(/\\s+/g, ' ').includes(${JSON.stringify(want)})`) }
     go('/machine'); result.pages.machine = await until(`!!document.querySelector('canvas')`)
-    result.files = await js(`Promise.all(['loopscript-422.bin','loopscript-427.bin','loopscript-setup-guide.pdf','LICENSE.txt'].map((f) => fetch('./downloads/firmware/' + f).then((r) => r.ok && r.arrayBuffer()).then((b) => b.byteLength)))`)
+    result.files = await js(`Promise.all(['loopscript-422.bin','loopscript-427.bin','loopscript-114.bin','boot-114.bin','helper-uno.bin','loopscript-setup-guide.pdf','LICENSE.txt'].map((f) => fetch('./downloads/firmware/' + f).then((r) => r.ok && r.arrayBuffer()).then((b) => b.byteLength)))`)
     result.outside = await js(`fetch('app://loopscript/..%2f..%2fpackage.json').then((r) => r.status)`)
   } catch (e) { result.errors.push(String(e)) }
   result.ok = Object.values(result.pages).every(Boolean) && Object.keys(result.pages).length === 13 && result.agreement === true && result.serial === true && result.font === true && result.practice === true && result.files?.every((n) => n > 500) === true && result.outside === 404 && !result.errors.length
