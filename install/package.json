@@ -1,6 +1,6 @@
 {
   "name": "loopscript",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Installs the Loopscript app on Mac and Windows",
   "license": "SEE LICENSE IN LICENSE.txt",
   "type": "module",
