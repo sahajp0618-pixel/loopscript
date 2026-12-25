@@ -3,6 +3,8 @@ Copyright (c) 2026 Loopscript. All rights reserved.
 
 You may download, install and use the Loopscript app for free, and give others a link to this page. You may not sell it, change it, or publish it somewhere else without written permission.
 
+The full Terms of Use, Privacy Policy and Safety guide are at https://loopscript-one.vercel.app/#/terms and in the docs folder of https://github.com/sahajp0618-pixel/loopscript. By using Loopscript you agree to the Terms of Use.
+
 The app contains open source software under its own licences. They are included with the app, in THIRD-PARTY.txt and the LICENSE files next to it.
 
 It is provided as it is, without any warranty. It can control a machine that moves by itself: stay with the machine while it runs. You use it at your own risk.

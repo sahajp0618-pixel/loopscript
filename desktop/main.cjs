@@ -137,7 +137,7 @@ function buildMenu() {
     { label: 'Go', submenu: pages.map(([label, to], i) => ({ label, accelerator: `CmdOrCtrl+${i + 1}`, click: () => go(to) })) },
     { label: 'View', submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }] },
     { role: 'windowMenu' },
-    { role: 'help', submenu: [{ label: 'Loopscript Help', click: () => void shell.openExternal(REPO + '#readme') }, { label: 'Get the Latest Version', click: () => void shell.openExternal(REPO + '/releases/latest') }] },
+    { role: 'help', submenu: [{ label: 'Installation Guide', click: () => go('/install') }, { label: 'Safety Guide', click: () => go('/safety') }, { type: 'separator' }, { label: 'Terms of Use', click: () => go('/terms') }, { label: 'Privacy Policy', click: () => go('/privacy') }, { label: 'Licenses', click: () => go('/licenses') }, { type: 'separator' }, { label: 'Loopscript Help', click: () => void shell.openExternal(REPO + '#readme') }, { label: 'Get the Latest Version', click: () => void shell.openExternal(REPO + '/releases/latest') }] },
   ]))
 }
 
@@ -154,14 +154,17 @@ async function runSelfTest() {
     result.pages.setup = await until(`!!document.querySelector('h1')`)
     result.serial = await js(`'serial' in navigator`)
     result.font = await js(`document.fonts.ready.then(() => document.fonts.check('500 40px "Ysabeau Office Variable"'))`)
+    result.agreement = await until(`!!document.querySelector('dialog[open]')`)
+    await js(`[...document.querySelectorAll('dialog button')].find((b) => b.textContent === 'I agree').click()`)
+    result.agreement &&= await until(`!document.querySelector('dialog[open]')`)
     await js(`[...document.querySelectorAll('button')].find((b) => /Practi[sc]e/.test(b.textContent)).click()`)
     result.practice = await until(`document.body.innerText.includes('Pretend printer: Ready')`)
-    for (const [name, to, want] of [['studio', '/studio', 'Write cards'], ['handwriting', '/handwriting', 'your own handwriting'], ['pens', '/pens', 'your exact pen'], ['printers', '/printers', 'Ender 3'], ['build', '/build', 'Build the machine'], ['home', '/', 'endless loop']]) { go(to); result.pages[name] = await until(`document.body.innerText.replace(/\\s+/g, ' ').includes(${JSON.stringify(want)})`) }
+    for (const [name, to, want] of [['studio', '/studio', 'Write cards'], ['handwriting', '/handwriting', 'your own handwriting'], ['pens', '/pens', 'your exact pen'], ['printers', '/printers', 'Ender 3'], ['build', '/build', 'Build the machine'], ['home', '/', 'endless loop'], ['install', '/install', 'orange arrows'], ['safety', '/safety', 'wall voltage'], ['terms', '/terms', 'No warranty'], ['privacy', '/privacy', 'never uploaded'], ['licenses', '/licenses', 'Open source software, in full']]) { go(to); result.pages[name] = await until(`document.body.innerText.replace(/\\s+/g, ' ').includes(${JSON.stringify(want)})`) }
     go('/machine'); result.pages.machine = await until(`!!document.querySelector('canvas')`)
     result.files = await js(`Promise.all(['loopscript-422.bin','loopscript-427.bin','loopscript-setup-guide.pdf','LICENSE.txt'].map((f) => fetch('./downloads/firmware/' + f).then((r) => r.ok && r.arrayBuffer()).then((b) => b.byteLength)))`)
     result.outside = await js(`fetch('app://loopscript/..%2f..%2fpackage.json').then((r) => r.status)`)
   } catch (e) { result.errors.push(String(e)) }
-  result.ok = Object.values(result.pages).every(Boolean) && Object.keys(result.pages).length === 8 && result.serial === true && result.font === true && result.practice === true && result.files?.every((n) => n > 500) === true && result.outside === 404 && !result.errors.length
+  result.ok = Object.values(result.pages).every(Boolean) && Object.keys(result.pages).length === 13 && result.agreement === true && result.serial === true && result.font === true && result.practice === true && result.files?.every((n) => n > 500) === true && result.outside === 404 && !result.errors.length
   fs.writeFileSync(selfTest, JSON.stringify(result, null, 2))
   app.exit(result.ok ? 0 : 1)
 }

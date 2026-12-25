@@ -13,9 +13,10 @@ execFileSync('npm', ['run', '-s', 'build'], { cwd: site, stdio: ['ignore', 'igno
 rmSync(web, { recursive: true, force: true }); rmSync(out, { recursive: true, force: true })
 cpSync(join(site, 'dist'), web, { recursive: true })
 
-// Licences of the open source packages inside the app.
-const deps = Object.keys(JSON.parse(readFileSync(join(site, 'package.json'), 'utf8')).dependencies)
-writeFileSync(join(web, 'THIRD-PARTY.txt'), deps.map((d) => { const dir = join(site, 'node_modules', d), f = readdirSync(dir).find((x) => /^licen[cs]e/i.test(x)); return `${d}\n${'='.repeat(d.length)}\n${f ? readFileSync(join(dir, f), 'utf8') : 'Licence: ' + JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).license}\n` }).join('\n\n'))
+// The guides and policies are written once, in the website. The public repository shows the same text.
+if (!existsSync(join(web, 'THIRD-PARTY.txt'))) throw new Error('the website build made no list of licences')
+cpSync(join(site, 'src/content/docs'), join(here, '../docs'), { recursive: true })
+copyFileSync(join(web, 'THIRD-PARTY.txt'), join(here, '../docs/THIRD-PARTY.txt'))
 
 mkdirSync(art, { recursive: true })
 // Electron's own notices. The Windows build keeps them by itself, the Mac build drops them.

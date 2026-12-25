@@ -2,7 +2,7 @@
 
 <h3 align="center">Write greeting cards in real ink, with an Ender 3.</h3>
 
-<p align="center"><b><a href="#on-a-mac">Install on a Mac</a></b> &nbsp;·&nbsp; <b><a href="#on-windows">Install on Windows</a></b></p>
+<p align="center"><b><a href="docs/install.md">Installation guide with pictures</a></b> &nbsp;·&nbsp; <b><a href="#on-a-mac">Install on a Mac</a></b> &nbsp;·&nbsp; <b><a href="#on-windows">Install on Windows</a></b></p>
 
 ![The Loopscript app, simulating the machine as it picks up a card](docs/studio.png)
 
@@ -21,6 +21,8 @@ Copy one paragraph by hand, take a photo, and Loopscript learns your letters. Af
 You can also write the paragraph on an iPad at [loopscript-one.vercel.app](https://loopscript-one.vercel.app/#/handwriting), save the handwriting file, and open it in the app. Your photo is read on your own device and is never uploaded.
 
 You don't need a printer to try any of this. Open **Setup** and choose the practice printer.
+
+Stuck on a step? The **[installation guide](docs/install.md)** shows every click, with arrows.
 
 ## On a Mac
 
@@ -80,7 +82,7 @@ Quit Loopscript, then install it again the same way. Your cards and settings sta
 
 ![Computer render of the finished machine, an Ender 3 with a pen holder and a row of pens](docs/machine.jpg)
 
-Open **Setup** in the app. It walks you through putting Loopscript's own firmware on the printer and checking each part. It is made for the Ender 3 with a Creality 4.2.2 or 4.2.7 board.
+Read the **[Safety guide](docs/safety.md)** first. Then open **Setup** in the app. It walks you through putting Loopscript's own firmware on the printer and checking each part. It is made for the Ender 3 with a Creality 4.2.2 or 4.2.7 board.
 
 > [!IMPORTANT]
 > The firmware has passed its tests in simulation, but it hasn't run on a real printer yet. Follow Setup step by step, and keep a hand near the power switch the first time.
@@ -91,6 +93,13 @@ Everything is inside the app. It works without the internet, and your cards stay
 
 The [desktop](desktop) folder makes the installers and the [install](install) folder is the command above. The Studio and the firmware are in a private repository, so the installers can't be built from this one alone.
 
-## Licence
+## Terms, privacy and safety
 
-Free to use, all rights reserved. See [LICENSE.txt](LICENSE.txt).
+| | |
+| --- | --- |
+| [Terms of Use](docs/terms.md) | What you may do with Loopscript, and what we don't promise |
+| [Privacy Policy](docs/privacy.md) | No accounts, no tracking, and your photos are never uploaded |
+| [Safety guide](docs/safety.md) | Read this before you build the machine or connect a printer |
+| [Licenses](docs/licenses.md) | The open source software and fonts inside, with [their full texts](docs/THIRD-PARTY.txt) |
+
+Loopscript is free to use, all rights reserved. See [LICENSE.txt](LICENSE.txt). It is not made or endorsed by Creality, Sharpie, BIC, Apple, Microsoft or any other company named here.

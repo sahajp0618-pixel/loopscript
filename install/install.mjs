@@ -66,6 +66,7 @@ async function mac(dir) {
     try { renameSync(fresh, to) } catch (e) { if (had) execFileSync('mv', [old, to]); throw e }
   } finally { rmSync(fresh, { recursive: true, force: true }); spawnSync('hdiutil', ['detach', mount, '-quiet', '-force']) }
   say(`Installed: ${to}`)
+  say('By using Loopscript you agree to its terms: https://loopscript-one.vercel.app/#/terms')
   if (!process.env.CI) spawnSync('open', [to])
 }
 
@@ -79,6 +80,7 @@ async function windows(dir) {
   const to = join(process.env.LOCALAPPDATA, 'Programs', 'loopscript', 'Loopscript.exe')
   if (!existsSync(to)) throw new Problem('The installer did not finish. Download it from github.com/sahajp0618-pixel/loopscript/releases and run it by hand.')
   say(`Installed: ${to}`)
+  say('By using Loopscript you agree to its terms: https://loopscript-one.vercel.app/#/terms')
   say('You will find Loopscript in the Start menu.')
   if (!process.env.CI) spawn(to, { detached: true, stdio: 'ignore' }).unref()
 }
