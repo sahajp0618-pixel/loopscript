@@ -28,6 +28,7 @@ if (only !== 'mac') targets.set(Platform.WINDOWS, new Map([[Arch.x64, ['nsis']]]
 await build({ targets, publish: 'never', projectDir: here, config: {
   appId: 'app.loopscript.desktop', productName: 'Loopscript', copyright: `© ${new Date().getFullYear()} Loopscript`,
   directories: { output: out }, files: ['main.cjs', 'package.json'], extraResources: [{ from: web, to: 'web' }], electronLanguages: ['en', 'en-US'],
+  fileAssociations: [{ ext: 'loophand', name: 'Loopscript handwriting', role: 'Editor' }],
   // No paid Apple certificate yet, so the Mac app carries a local ("ad hoc") signature. Apple Silicon needs at least that.
   mac: { extraResources: [{ from: art, to: '.', filter: ['LICENSE*'] }], icon: join(art, 'icon-mac.png'), category: 'public.app-category.graphics-design', identity: '-', hardenedRuntime: false, gatekeeperAssess: false, notarize: false, artifactName: 'Loopscript-mac-${arch}.${ext}' },
   dmg: { title: 'Loopscript', icon: join(art, 'icon-mac.png'), background: join(art, 'dmg.png'), window: { width: 640, height: 420 }, iconSize: 112, iconTextSize: 13, contents: [{ x: 176, y: 236, type: 'file' }, { x: 464, y: 236, type: 'link', path: '/Applications' }] },

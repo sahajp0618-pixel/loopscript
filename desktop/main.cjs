@@ -1,7 +1,9 @@
 // Loopscript as an app: the Loopscript website, packed in, with access to the printer's USB port. Works offline.
 const { app, BrowserWindow, Menu, dialog, protocol, session, shell } = require('electron')
 const fs = require('node:fs')
+const os = require('node:os')
 const path = require('node:path')
+const { execFile } = require('node:child_process')
 const { Readable } = require('node:stream')
 
 const REPO = 'https://github.com/sahajp0618-pixel/loopscript'
@@ -25,7 +27,21 @@ function fileFor(url) {
   if (!file.startsWith(WEB + path.sep)) return null
   return fs.existsSync(file) && fs.statSync(file).isFile() ? file : null
 }
+/** iPhone photos (HEIC) and PDF pages, turned into a PNG with the tools every Mac has. The copies are deleted straight away. */
+async function convert(request) {
+  if (process.platform !== 'darwin') return new Response(null, { status: 415 })
+  const body = Buffer.from(await request.arrayBuffer()), pdf = body.subarray(0, 5).toString('latin1') === '%PDF-', heic = body.subarray(4, 8).toString('latin1') === 'ftyp'
+  if ((!pdf && !heic) || body.length > 80e6) return new Response(null, { status: 415 })
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'loopscript-')), from = path.join(dir, pdf ? 'page.pdf' : 'photo.heic'), to = path.join(dir, pdf ? 'page.pdf.png' : 'photo.png')
+  try {
+    fs.writeFileSync(from, body)
+    const [tool, args] = pdf ? ['/usr/bin/qlmanage', ['-t', '-s', '2600', '-o', dir, from]] : ['/usr/bin/sips', ['-s', 'format', 'png', from, '--out', to]]
+    await new Promise((ok) => execFile(tool, args, { timeout: 30000 }, ok))
+    return fs.existsSync(to) ? new Response(fs.readFileSync(to), { headers: { 'content-type': 'image/png' } }) : new Response(null, { status: 415 })
+  } finally { fs.rmSync(dir, { recursive: true, force: true }) }
+}
 function serve(request) {
+  if (request.method === 'POST') return new URL(request.url).pathname === '/convert' ? convert(request) : new Response(null, { status: 405 })
   const file = fileFor(request.url)
   if (!file) return new Response('Not found', { status: 404 })
   const size = fs.statSync(file).size
@@ -40,6 +56,17 @@ function serve(request) {
 
 let win = null
 const go = (page) => { if (!win) open(page); else void win.webContents.executeJavaScript(`location.hash = ${JSON.stringify('#' + page)}`) }
+
+/** Open a handwriting file (.loophand) that was double-clicked or dropped on the app. */
+let waiting = null
+const handIn = (args) => args.slice(1).find((a) => /\.loophand$/i.test(a) && fs.existsSync(a))
+async function openHand(file) {
+  if (!app.isReady()) { waiting = file; return }
+  let text
+  try { if (fs.statSync(file).size > 20e6) return; text = fs.readFileSync(file, 'utf8') } catch { return }
+  if (!win) await open('/handwriting'); else go('/handwriting')
+  await win.webContents.executeJavaScript(`window.loopscriptFile = ${JSON.stringify(text)}; window.dispatchEvent(new Event('loopscript:file'))`)
+}
 
 function setUpPrinterAccess(ses) {
   const ours = (origin) => origin === 'app://loopscript' || origin === 'app://loopscript/'
@@ -83,7 +110,7 @@ async function history(redo) {
 
 function buildMenu() {
   const mac = process.platform === 'darwin'
-  const pages = [['Studio', '/studio'], ['Machine', '/machine'], ['Pen Mounts', '/pens'], ['Printers', '/printers'], ['Printer Setup', '/setup'], ['Build Guide', '/build'], ['About the Machine', '/']]
+  const pages = [['Studio', '/studio'], ['Your Handwriting', '/handwriting'], ['Machine', '/machine'], ['Pen Mounts', '/pens'], ['Printers', '/printers'], ['Printer Setup', '/setup'], ['Build Guide', '/build'], ['About the Machine', '/']]
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(mac ? [{ role: 'appMenu' }] : [{ label: 'File', submenu: [{ role: 'quit' }] }]),
     { label: 'Edit', submenu: [{ label: 'Undo', accelerator: 'CmdOrCtrl+Z', click: () => void history(false) }, { label: 'Redo', accelerator: 'CmdOrCtrl+Shift+Z', click: () => void history(true) }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'delete' }, { role: 'selectAll' }] },
@@ -109,22 +136,24 @@ async function runSelfTest() {
     result.font = await js(`document.fonts.ready.then(() => document.fonts.check('500 40px "Ysabeau Office Variable"'))`)
     await js(`[...document.querySelectorAll('button')].find((b) => /Practi[sc]e/.test(b.textContent)).click()`)
     result.practice = await until(`document.body.innerText.includes('Pretend printer: Ready')`)
-    for (const [name, to, want] of [['studio', '/studio', 'Write cards'], ['pens', '/pens', 'your exact pen'], ['printers', '/printers', 'Ender 3'], ['build', '/build', 'Build the machine'], ['home', '/', 'endless loop']]) { go(to); result.pages[name] = await until(`document.body.innerText.replace(/\\s+/g, ' ').includes(${JSON.stringify(want)})`) }
+    for (const [name, to, want] of [['studio', '/studio', 'Write cards'], ['handwriting', '/handwriting', 'your own handwriting'], ['pens', '/pens', 'your exact pen'], ['printers', '/printers', 'Ender 3'], ['build', '/build', 'Build the machine'], ['home', '/', 'endless loop']]) { go(to); result.pages[name] = await until(`document.body.innerText.replace(/\\s+/g, ' ').includes(${JSON.stringify(want)})`) }
     go('/machine'); result.pages.machine = await until(`!!document.querySelector('canvas')`)
     result.files = await js(`Promise.all(['loopscript-422.bin','loopscript-427.bin','loopscript-setup-guide.pdf','LICENSE.txt'].map((f) => fetch('./downloads/firmware/' + f).then((r) => r.ok && r.arrayBuffer()).then((b) => b.byteLength)))`)
     result.outside = await js(`fetch('app://loopscript/..%2f..%2fpackage.json').then((r) => r.status)`)
   } catch (e) { result.errors.push(String(e)) }
-  result.ok = Object.values(result.pages).every(Boolean) && Object.keys(result.pages).length === 7 && result.serial === true && result.font === true && result.practice === true && result.files?.every((n) => n > 500) === true && result.outside === 404 && !result.errors.length
+  result.ok = Object.values(result.pages).every(Boolean) && Object.keys(result.pages).length === 8 && result.serial === true && result.font === true && result.practice === true && result.files?.every((n) => n > 500) === true && result.outside === 404 && !result.errors.length
   fs.writeFileSync(selfTest, JSON.stringify(result, null, 2))
   app.exit(result.ok ? 0 : 1)
 }
 
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus() } else void open() })
+app.on('second-instance', (_e, args) => { const file = handIn(args); if (win) { if (win.isMinimized()) win.restore(); win.focus() } if (file) void openHand(file); else if (!win) void open() })
+app.on('open-file', (e, file) => { e.preventDefault(); void openHand(file) })
 app.on('activate', () => { if (!win && app.isReady()) void open() })
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
 app.whenReady().then(() => {
   protocol.handle('app', serve)
   setUpPrinterAccess(session.defaultSession)
   buildMenu()
-  if (selfTest) void runSelfTest(); else void open()
+  const file = waiting ?? handIn(process.argv)
+  if (selfTest) void runSelfTest(); else if (file) void openHand(file); else void open()
 })

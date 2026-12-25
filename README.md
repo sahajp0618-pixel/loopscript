@@ -10,7 +10,17 @@ Loopscript turns an old Ender 3 into a machine that writes cards by itself, one 
 
 **[Watch the one-minute demo](docs/demo.mp4)** (with sound). It is a 3D animation of the design.
 
-You don't need a printer to try it. Open **Setup** and choose the practice printer.
+## Type in your own handwriting
+
+Copy one paragraph by hand, take a photo, and Loopscript learns your letters. After that, whatever you type comes out in your handwriting.
+
+1. Open **Handwriting** in the app and copy the paragraph onto plain paper with a dark pen.
+2. Add the photo. iPhone photos, scans and PDF pages from an iPad work too on a Mac. On Windows, use a JPG or PNG.
+3. Look over your letters, redraw any that came out wrong, and press **Use it on my card**.
+
+You can also write the paragraph on an iPad at [loopscript-one.vercel.app](https://loopscript-one.vercel.app/#/handwriting), save the handwriting file, and open it in the app. Your photo is read on your own device and is never uploaded.
+
+You don't need a printer to try any of this. Open **Setup** and choose the practice printer.
 
 ## On a Mac
 
