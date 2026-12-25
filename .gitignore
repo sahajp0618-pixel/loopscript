@@ -1,0 +1,6 @@
+node_modules/
+desktop/web/
+desktop/out/
+desktop/art/
+.DS_Store
+*.tgz

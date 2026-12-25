@@ -1,0 +1,17 @@
+{
+  "name": "loopscript",
+  "productName": "Loopscript",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Write greeting cards in real ink with an Ender 3",
+  "author": "Loopscript",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "node build.mjs"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

@@ -1,0 +1,130 @@
+// Loopscript as an app: the Loopscript website, packed in, with access to the printer's USB port. Works offline.
+const { app, BrowserWindow, Menu, dialog, protocol, session, shell } = require('electron')
+const fs = require('node:fs')
+const path = require('node:path')
+const { Readable } = require('node:stream')
+
+const REPO = 'https://github.com/sahajp0618-pixel/loopscript'
+const HOME = 'app://loopscript/index.html'
+const WEB = app.isPackaged ? path.join(process.resourcesPath, 'web') : path.join(__dirname, 'web')
+const selfTest = process.argv.find((a) => a.startsWith('--self-test='))?.slice(12)
+
+const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2', woff: 'font/woff', glb: 'model/gltf-binary', wasm: 'application/wasm', mp4: 'video/mp4', pdf: 'application/pdf', zip: 'application/zip' }
+// Everything the app shows is inside it. It never needs the internet.
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'"
+
+protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }])
+if (selfTest) app.setPath('userData', fs.mkdtempSync(path.join(app.getPath('temp'), 'loopscript-test-')))
+else if (!app.requestSingleInstanceLock()) app.exit()
+
+/** The file behind an app:// address, or null if it is not one of ours. */
+function fileFor(url) {
+  const u = new URL(url)
+  if (u.protocol !== 'app:' || u.host !== 'loopscript') return null
+  const file = path.join(WEB, path.normalize(decodeURIComponent(u.pathname)))
+  if (!file.startsWith(WEB + path.sep)) return null
+  return fs.existsSync(file) && fs.statSync(file).isFile() ? file : null
+}
+function serve(request) {
+  const file = fileFor(request.url)
+  if (!file) return new Response('Not found', { status: 404 })
+  const size = fs.statSync(file).size
+  const headers = { 'content-type': TYPES[path.extname(file).slice(1)] ?? 'application/octet-stream', 'accept-ranges': 'bytes', 'content-security-policy': CSP }
+  const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get('range') ?? '')
+  const from = range ? Number(range[1]) : 0, to = range?.[2] ? Math.min(Number(range[2]), size - 1) : size - 1
+  if (from > to && size) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}` } })
+  if (range) headers['content-range'] = `bytes ${from}-${to}/${size}`
+  headers['content-length'] = String(size ? to - from + 1 : 0)
+  return new Response(size ? Readable.toWeb(fs.createReadStream(file, { start: from, end: to })) : null, { status: range ? 206 : 200, headers })
+}
+
+let win = null
+const go = (page) => { if (!win) open(page); else void win.webContents.executeJavaScript(`location.hash = ${JSON.stringify('#' + page)}`) }
+
+function setUpPrinterAccess(ses) {
+  const ours = (origin) => origin === 'app://loopscript' || origin === 'app://loopscript/'
+  const allowed = new Set(['serial', 'clipboard-sanitized-write', 'fullscreen'])
+  ses.setPermissionCheckHandler((_c, permission, origin) => ours(origin) && allowed.has(permission))
+  ses.setPermissionRequestHandler((_c, permission, done, details) => done(allowed.has(permission) && details.requestingUrl.startsWith('app://loopscript/')))
+  ses.setDevicePermissionHandler(({ deviceType, origin }) => deviceType === 'serial' && ours(origin))
+  ses.on('select-serial-port', async (event, ports, _contents, choose) => {
+    event.preventDefault()
+    const usb = ports.filter((p) => p.vendorId) // leaves out Bluetooth and built-in ports
+    if (!usb.length) {
+      choose('')
+      await dialog.showMessageBox(win, { type: 'info', message: 'No printer found', detail: 'Turn the printer on and plug in its USB cable, then press Connect again. If it still does not show up, try another cable. Many only carry power.' })
+      return
+    }
+    if (usb.length === 1) { choose(usb[0].portId); return }
+    const { response } = await dialog.showMessageBox(win, { type: 'question', message: 'Which one is the printer?', detail: 'If you are not sure, unplug the others.', buttons: [...usb.map((p) => `${p.displayName || 'USB device'} (${p.portName})`), 'Cancel'], cancelId: usb.length, noLink: true })
+    choose(usb[response]?.portId ?? '')
+  })
+}
+
+function open(page = '/studio') {
+  win = new BrowserWindow({ width: 1360, height: 880, minWidth: 420, minHeight: 560, show: !selfTest, title: 'Loopscript', backgroundColor: '#FFFFFF', autoHideMenuBar: false, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false } })
+  win.on('closed', () => { win = null })
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://')) void shell.openExternal(url)
+    else { const file = url.startsWith('app:') ? fileFor(url) : null; if (file?.endsWith('.pdf')) void shell.openPath(file) }
+    return { action: 'deny' }
+  })
+  win.webContents.on('will-navigate', (e) => { if (!e.url.startsWith(HOME)) { e.preventDefault(); if (e.url.startsWith('https://')) void shell.openExternal(e.url) } })
+  return win.loadURL(`${HOME}#${page}`)
+}
+
+/** Undo and Redo go to the Studio's own history first, and to the text field when the page leaves them alone. */
+async function history(redo) {
+  if (!win) return
+  const mac = process.platform === 'darwin', { webContents } = win
+  const taken = await webContents.executeJavaScript(`!(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', metaKey: ${mac}, ctrlKey: ${!mac}, shiftKey: ${redo}, bubbles: true, cancelable: true }))`)
+  if (!taken) redo ? webContents.redo() : webContents.undo()
+}
+
+function buildMenu() {
+  const mac = process.platform === 'darwin'
+  const pages = [['Studio', '/studio'], ['Machine', '/machine'], ['Pen Mounts', '/pens'], ['Printers', '/printers'], ['Printer Setup', '/setup'], ['Build Guide', '/build'], ['About the Machine', '/']]
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    ...(mac ? [{ role: 'appMenu' }] : [{ label: 'File', submenu: [{ role: 'quit' }] }]),
+    { label: 'Edit', submenu: [{ label: 'Undo', accelerator: 'CmdOrCtrl+Z', click: () => void history(false) }, { label: 'Redo', accelerator: 'CmdOrCtrl+Shift+Z', click: () => void history(true) }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'delete' }, { role: 'selectAll' }] },
+    { label: 'Go', submenu: pages.map(([label, to], i) => ({ label, accelerator: `CmdOrCtrl+${i + 1}`, click: () => go(to) })) },
+    { label: 'View', submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }] },
+    { role: 'windowMenu' },
+    { role: 'help', submenu: [{ label: 'Loopscript Help', click: () => void shell.openExternal(REPO + '#readme') }, { label: 'Get the Latest Version', click: () => void shell.openExternal(REPO + '/releases/latest') }] },
+  ]))
+}
+
+/** Loopscript --self-test=result.json opens every page unseen, tries practice mode and the downloads, and writes down what happened. */
+async function runSelfTest() {
+  const result = { version: app.getVersion(), platform: process.platform, arch: process.arch, pages: {}, errors: [] }
+  const js = (code) => win.webContents.executeJavaScript(code)
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+  const until = async (code) => { for (let i = 0; i < 80; i++) { if (await js(code)) return true; await wait(250) } return false }
+  try {
+    const loaded = open('/setup/check')
+    win.webContents.on('console-message', (e) => { if (e.level === 'error') result.errors.push(e.message) })
+    await loaded
+    result.pages.setup = await until(`!!document.querySelector('h1')`)
+    result.serial = await js(`'serial' in navigator`)
+    result.font = await js(`document.fonts.ready.then(() => document.fonts.check('500 40px "Ysabeau Office Variable"'))`)
+    await js(`[...document.querySelectorAll('button')].find((b) => /Practi[sc]e/.test(b.textContent)).click()`)
+    result.practice = await until(`document.body.innerText.includes('Pretend printer: Ready')`)
+    for (const [name, to, want] of [['studio', '/studio', 'Write cards'], ['pens', '/pens', 'your exact pen'], ['printers', '/printers', 'Ender 3'], ['build', '/build', 'Build the machine'], ['home', '/', 'endless loop']]) { go(to); result.pages[name] = await until(`document.body.innerText.replace(/\\s+/g, ' ').includes(${JSON.stringify(want)})`) }
+    go('/machine'); result.pages.machine = await until(`!!document.querySelector('canvas')`)
+    result.files = await js(`Promise.all(['loopscript-422.bin','loopscript-427.bin','loopscript-setup-guide.pdf','LICENSE.txt'].map((f) => fetch('./downloads/firmware/' + f).then((r) => r.ok && r.arrayBuffer()).then((b) => b.byteLength)))`)
+    result.outside = await js(`fetch('app://loopscript/..%2f..%2fpackage.json').then((r) => r.status)`)
+  } catch (e) { result.errors.push(String(e)) }
+  result.ok = Object.values(result.pages).every(Boolean) && Object.keys(result.pages).length === 7 && result.serial === true && result.font === true && result.practice === true && result.files?.every((n) => n > 500) === true && result.outside === 404 && !result.errors.length
+  fs.writeFileSync(selfTest, JSON.stringify(result, null, 2))
+  app.exit(result.ok ? 0 : 1)
+}
+
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus() } else void open() })
+app.on('activate', () => { if (!win && app.isReady()) void open() })
+app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
+app.whenReady().then(() => {
+  protocol.handle('app', serve)
+  setUpPrinterAccess(session.defaultSession)
+  buildMenu()
+  if (selfTest) void runSelfTest(); else void open()
+})

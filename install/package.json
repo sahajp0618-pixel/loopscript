@@ -1,0 +1,12 @@
+{
+  "name": "loopscript",
+  "version": "1.0.0",
+  "description": "Installs the Loopscript app on Mac and Windows",
+  "license": "SEE LICENSE IN LICENSE.txt",
+  "type": "module",
+  "bin": { "loopscript": "install.mjs" },
+  "files": ["install.mjs", "LICENSE.txt"],
+  "engines": { "node": ">=18" },
+  "os": ["darwin", "win32"],
+  "repository": "github:sahajp0618-pixel/loopscript"
+}

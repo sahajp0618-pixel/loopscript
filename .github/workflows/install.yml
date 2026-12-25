@@ -1,0 +1,34 @@
+# Installs the newest release the way the README says, then lets the installed app test itself.
+name: Install check
+on:
+  workflow_dispatch:
+  release: { types: [published] }
+permissions: { contents: read }
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-latest, macos-15-intel, windows-latest] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Install on a Mac
+        if: runner.os == 'macOS'
+        run: |
+          npx --yes --allow-remote=all https://github.com/sahajp0618-pixel/loopscript/releases/latest/download/install.tgz
+          code=0; /Applications/Loopscript.app/Contents/MacOS/Loopscript --self-test="$PWD/result.json" || code=$?
+          cat result.json; exit $code
+      - name: Install on Windows
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: npx --yes --allow-remote=all https://github.com/sahajp0618-pixel/loopscript/releases/latest/download/install.tgz
+      - name: Test the app on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $app = Start-Process "$env:LOCALAPPDATA\Programs\loopscript\Loopscript.exe" "--self-test=$PWD\result.json" -Wait -PassThru
+          Get-Content result.json
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Loopscript.lnk")) { throw 'not in the Start menu' }
+          exit $app.ExitCode

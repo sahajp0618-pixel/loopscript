@@ -1,0 +1,8 @@
+Loopscript
+Copyright (c) 2026 Loopscript. All rights reserved.
+
+You may download, install and use the Loopscript app for free, and give others a link to this page. You may not sell it, change it, or publish it somewhere else without written permission.
+
+The app contains open source software under its own licences. They are included with the app, in THIRD-PARTY.txt and the LICENSE files next to it.
+
+It is provided as it is, without any warranty. It can control a machine that moves by itself: stay with the machine while it runs. You use it at your own risk.
