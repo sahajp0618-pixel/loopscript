@@ -1,5 +1,5 @@
 Loopscript
-Copyright (c) 2026 Loopscript. All rights reserved.
+Copyright (c) 2026 Sahaj Patel. All rights reserved.
 
 You may download, install and use the Loopscript app for free, and give others a link to this page. You may not sell it, change it, or publish it somewhere else without written permission.
 

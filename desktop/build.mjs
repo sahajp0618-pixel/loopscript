@@ -27,7 +27,7 @@ const targets = new Map()
 if (only !== 'win') targets.set(Platform.MAC, new Map([[Arch.arm64, ['dmg']], [Arch.x64, ['dmg']]]))
 if (only !== 'mac') targets.set(Platform.WINDOWS, new Map([[Arch.x64, ['nsis']]]))
 await build({ targets, publish: 'never', projectDir: here, config: {
-  appId: 'app.loopscript.desktop', productName: 'Loopscript', copyright: `© ${new Date().getFullYear()} Loopscript`,
+  appId: 'app.loopscript.desktop', productName: 'Loopscript', copyright: `© ${new Date().getFullYear()} Sahaj Patel`,
   directories: { output: out }, files: ['main.cjs', 'package.json'], extraResources: [{ from: web, to: 'web' }], electronLanguages: ['en', 'en-US'],
   fileAssociations: [{ ext: 'loophand', name: 'Loopscript handwriting', role: 'Editor' }],
   // No paid Apple certificate yet, so the Mac app carries a local ("ad hoc") signature. Apple Silicon needs at least that.

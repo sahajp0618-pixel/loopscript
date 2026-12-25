@@ -4,7 +4,7 @@ These are the rules for using Loopscript. By downloading, installing or using it
 
 *In effect from December 25, 2026.*
 
-"Loopscript" here means the app, the website, the printer firmware, the parts you can print and the guides. "We" means the independent developer who makes Loopscript.
+"Loopscript" here means the app, the website, the printer firmware, the parts you can print and the guides. "We" means Sahaj Patel, who makes Loopscript.
 
 ## What you may do
 
@@ -60,4 +60,4 @@ If a court finds that one part of these terms can't be enforced, the rest still 
 
 ## Questions
 
-Ask on the [Loopscript issues page](https://github.com/sahajp0618-pixel/loopscript/issues). It is public, so leave out anything private.
+To reach us, [leave a comment on GitHub](https://github.com/sahajp0618-pixel/loopscript/issues/new). Comments are public, so leave out anything private.

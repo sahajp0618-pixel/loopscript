@@ -102,4 +102,4 @@ The [desktop](desktop) folder makes the installers and the [install](install) fo
 | [Safety guide](docs/safety.md) | Read this before you build the machine or connect a printer |
 | [Licenses](docs/licenses.md) | The open source software and fonts inside, with [their full texts](docs/THIRD-PARTY.txt) |
 
-Loopscript is free to use, all rights reserved. See [LICENSE.txt](LICENSE.txt). It is not made or endorsed by Creality, Sharpie, BIC, Apple, Microsoft or any other company named here.
+Loopscript is made by Sahaj Patel. It is free to use, all rights reserved. Questions or problems? [Leave a comment](https://github.com/sahajp0618-pixel/loopscript/issues/new). See [LICENSE.txt](LICENSE.txt). It is not made or endorsed by Creality, Sharpie, BIC, Apple, Microsoft or any other company named here.

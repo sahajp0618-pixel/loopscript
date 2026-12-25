@@ -4,7 +4,7 @@ Loopscript has no accounts, no ads and no tracking. Your cards, names, photos an
 
 *In effect from December 25, 2026.*
 
-This policy covers the Loopscript app for Mac and Windows, the Loopscript website and the printer firmware. "We" means the independent developer who makes Loopscript.
+This policy covers the Loopscript app for Mac and Windows, the Loopscript website and the printer firmware. "We" means Sahaj Patel, who makes Loopscript.
 
 ## What stays on your device
 
@@ -52,4 +52,4 @@ Loopscript is not aimed at children under 13, and we don't knowingly collect inf
 
 If this policy changes, we will update the date above. If a change affects what happens to your information, we will say so in the release notes.
 
-Ask questions on the [Loopscript issues page](https://github.com/sahajp0618-pixel/loopscript/issues). It is public, so leave out anything private.
+To reach us, [leave a comment on GitHub](https://github.com/sahajp0618-pixel/loopscript/issues/new). Comments are public, so leave out anything private.

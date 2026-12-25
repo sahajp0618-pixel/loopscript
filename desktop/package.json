@@ -1,10 +1,10 @@
 {
   "name": "loopscript",
   "productName": "Loopscript",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Write greeting cards in real ink with an Ender 3",
-  "author": "Loopscript",
+  "author": "Sahaj Patel",
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",

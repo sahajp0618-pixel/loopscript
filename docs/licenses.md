@@ -1,6 +1,6 @@
 # Licenses
 
-Loopscript is © 2026 Loopscript. All rights reserved. The [Terms of Use](terms.md) say what you may do with it.
+Loopscript is © 2026 Sahaj Patel. All rights reserved. The [Terms of Use](terms.md) say what you may do with it.
 
 Loopscript is also built with work that other people share. Thank you to all of them.
 
