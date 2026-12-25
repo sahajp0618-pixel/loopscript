@@ -8,6 +8,8 @@
 
 Loopscript turns an old Ender 3 into a machine that writes cards by itself, one after another. This is the app that runs it. Design a card, add the names, pick your pens, connect the printer and press **Write cards**.
 
+**[Watch the one-minute demo](docs/demo.mp4)** (with sound). It is a 3D animation of the design.
+
 You don't need a printer to try it. Open **Setup** and choose the practice printer.
 
 ## On a Mac
