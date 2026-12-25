@@ -4,7 +4,7 @@
 
 <p align="center"><b><a href="#on-a-mac">Install on a Mac</a></b> &nbsp;·&nbsp; <b><a href="#on-windows">Install on Windows</a></b></p>
 
-![The Loopscript app, with a holiday card open in the Studio](docs/studio.png)
+![The Loopscript app, simulating the machine as it picks up a card](docs/studio.png)
 
 Loopscript turns an old Ender 3 into a machine that writes cards by itself, one after another. This is the app that runs it. Design a card, add the names, pick your pens, connect the printer and press **Write cards**.
 
