@@ -19,7 +19,7 @@ jobs:
         run: |
           npx --yes --allow-remote=all https://github.com/sahajp0618-pixel/loopscript/releases/latest/download/install.tgz
           # GitHub's Intel Macs have no graphics card, so the 3D page draws in software here.
-          code=0; /Applications/Loopscript.app/Contents/MacOS/Loopscript --enable-unsafe-swiftshader --self-test="$PWD/result.json" || code=$?
+          code=0; /Applications/Loopscript.app/Contents/MacOS/Loopscript --enable-unsafe-swiftshader --use-gl=angle --use-angle=swiftshader --self-test="$PWD/result.json" || code=$?
           cat result.json; exit $code
       - name: Install on Windows
         if: runner.os == 'Windows'
