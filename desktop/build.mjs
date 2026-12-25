@@ -36,6 +36,9 @@ await build({ targets, publish: 'never', projectDir: here, config: {
   nsis: { oneClick: true, perMachine: false, createDesktopShortcut: true, createStartMenuShortcut: true, artifactName: 'Loopscript-windows.${ext}', deleteAppDataOnUninstall: false },
 } })
 
+// Only the Intel disk image is needed. Opening the loose Intel app on an Apple chip Mac makes macOS warn about it.
+rmSync(join(out, 'mac'), { recursive: true, force: true })
+
 // The npm installer travels with the release too, and checks what it downloads against this list.
 const pkg = join(here, '../install')
 execFileSync('npm', ['pack', '--silent', '--pack-destination', out], { cwd: pkg, stdio: ['ignore', 'ignore', 'inherit'] })

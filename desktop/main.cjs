@@ -3,7 +3,7 @@ const { app, BrowserWindow, Menu, dialog, protocol, session, shell } = require('
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
-const { execFile } = require('node:child_process')
+const { execFile, execFileSync } = require('node:child_process')
 const { Readable } = require('node:stream')
 
 const REPO = 'https://github.com/sahajp0618-pixel/loopscript'
@@ -100,6 +100,26 @@ function open(page = '/studio') {
   return win.loadURL(`${HOME}#${page}`)
 }
 
+/** The Intel app on an Apple chip Mac works for now, but macOS warns that it will stop opening. Offer the right one. */
+async function checkChip() {
+  if (process.platform !== 'darwin' || !app.runningUnderARM64Translation) return
+  const { response } = await dialog.showMessageBox({ type: 'info', message: 'Get Loopscript for your Mac', detail: 'This copy is made for Intel Macs, and yours has an Apple chip. It will stop opening in a future macOS.\n\nDownload the Apple chip version, quit Loopscript, and drag the new one into Applications to replace this one. Your saved work stays.', buttons: ['Download', 'Not Now'], defaultId: 0, cancelId: 1 })
+  if (response === 0) await shell.openExternal(REPO + '/releases/latest/download/Loopscript-mac-arm64.dmg')
+}
+
+/** Opened from the download? Move into Applications and start again from there. True when the move is under way. */
+function settleIn() {
+  if (process.platform !== 'darwin' || !app.isPackaged || app.runningUnderARM64Translation || app.isInApplicationsFolder()) return false
+  const conflictHandler = () => {
+    // An old download never replaces a newer copy.
+    try {
+      const there = execFileSync('/usr/bin/plutil', ['-extract', 'CFBundleShortVersionString', 'raw', '/Applications/Loopscript.app/Contents/Info.plist'], { encoding: 'utf8' }).trim()
+      return there.localeCompare(app.getVersion(), 'en', { numeric: true }) <= 0
+    } catch { return true }
+  }
+  try { return app.moveToApplicationsFolder({ conflictHandler }) } catch { return false } // it still works from where it is
+}
+
 /** Undo and Redo go to the Studio's own history first, and to the text field when the page leaves them alone. */
 async function history(redo) {
   if (!win) return
@@ -155,5 +175,5 @@ app.whenReady().then(() => {
   setUpPrinterAccess(session.defaultSession)
   buildMenu()
   const file = waiting ?? handIn(process.argv)
-  if (selfTest) void runSelfTest(); else if (file) void openHand(file); else void open()
+  if (selfTest) void runSelfTest(); else if (file || !settleIn()) { void (file ? openHand(file) : open()); void checkChip() }
 })

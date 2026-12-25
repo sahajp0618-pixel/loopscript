@@ -41,9 +41,9 @@ It downloads Loopscript, checks the download, puts it in your **Applications** f
 | Apple chip (M1 or newer) | [Loopscript-mac-arm64.dmg](https://github.com/sahajp0618-pixel/loopscript/releases/latest/download/Loopscript-mac-arm64.dmg) |
 | Intel chip | [Loopscript-mac-x64.dmg](https://github.com/sahajp0618-pixel/loopscript/releases/latest/download/Loopscript-mac-x64.dmg) |
 
-Not sure which? Look in the Apple menu, under **About This Mac**.
+Not sure which? Look in the Apple menu, under **About This Mac**. If your Mac says Loopscript "will not open in macOS 28", you have the Intel version on an Apple chip Mac. Download the Apple chip one and replace it.
 
-1. Open the file and drag Loopscript into Applications.
+1. Open the file and drag Loopscript into Applications. If you skip the drag, Loopscript moves itself there the first time it opens.
 2. Open Loopscript. The first time, your Mac says it can't check the app. Press **Done**.
 3. Go to **System Settings > Privacy & Security**, scroll down and press **Open Anyway** next to Loopscript.
 
