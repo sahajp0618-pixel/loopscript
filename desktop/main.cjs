@@ -1,5 +1,5 @@
 // Loopscript as an app: the Loopscript website, packed in, with access to the printer's USB port. Works offline.
-const { app, BrowserWindow, Menu, dialog, protocol, session, shell } = require('electron')
+const { app, BrowserWindow, Menu, dialog, powerSaveBlocker, protocol, session, shell } = require('electron')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
@@ -54,8 +54,66 @@ function serve(request) {
   return new Response(size ? Readable.toWeb(fs.createReadStream(file, { start: from, end: to })) : null, { status: range ? 206 : 200, headers })
 }
 
+/** What went wrong, on this computer only. It never grows past a few pages. */
+function note(what, error) {
+  try {
+    const file = path.join(app.getPath('userData'), 'problems.log')
+    if (fs.existsSync(file) && fs.statSync(file).size > 200e3) fs.rmSync(file)
+    fs.appendFileSync(file, `${new Date().toISOString()} ${app.getVersion()} ${what} ${error?.stack ?? error ?? ''}\n`)
+  } catch { /* a full disk must not cause a second problem */ }
+}
+// One failed action must not take the whole app down.
+process.on('uncaughtException', (e) => note('error', e))
+process.on('unhandledRejection', (e) => note('error', e))
+
 let win = null
-const go = (page) => { if (!win) open(page); else void win.webContents.executeJavaScript(`location.hash = ${JSON.stringify('#' + page)}`) }
+const go = (page) => { if (!win) void open(page); else win.webContents.executeJavaScript(`location.hash = ${JSON.stringify('#' + page)}`).catch((e) => note('go', e)) }
+
+/** While a cable is in use, keep the computer awake and the page at full speed, also when its window is hidden. */
+let awake = null
+const inUse = () => win ? win.webContents.executeJavaScript('window.loopscriptBusy?.() ?? false').catch(() => false) : Promise.resolve(false)
+function stayAwake() {
+  if (awake || !win) return
+  const page = win.webContents, blocker = powerSaveBlocker.start('prevent-app-suspension'), since = Date.now()
+  page.setBackgroundThrottling(false)
+  const timer = setInterval(async () => {
+    if (!page.isDestroyed() && page === win?.webContents && (await inUse() || Date.now() - since < 20000)) return
+    clearInterval(timer)
+    powerSaveBlocker.stop(blocker)
+    if (!page.isDestroyed()) page.setBackgroundThrottling(true)
+    awake = null
+  }, 5000)
+  awake = blocker
+}
+
+/** The page can crash or hang, for example when memory runs out. Work is saved as you go, so load it again. */
+let crashes = []
+function recover(w) {
+  const { webContents } = w
+  webContents.on('render-process-gone', (_e, { reason }) => {
+    if (reason === 'clean-exit') return
+    note('page stopped', reason)
+    crashes = [...crashes.filter((t) => Date.now() - t < 60000), Date.now()]
+    if (w.isDestroyed()) return
+    if (crashes.length < 3) { webContents.reload(); return }
+    dialog.showMessageBox(w, { type: 'warning', message: 'Loopscript keeps stopping', detail: 'Your saved work is still there. Try again, or restart your computer if it keeps happening.', buttons: ['Try Again', 'Quit'], defaultId: 0, cancelId: 1 })
+      .then(({ response }) => { crashes = []; if (response) app.quit(); else if (!w.isDestroyed()) webContents.reload() }).catch((e) => note('dialog', e))
+  })
+  let asking = null
+  w.on('unresponsive', () => {
+    if (asking) return
+    note('page hangs')
+    asking = new AbortController()
+    dialog.showMessageBox(w, { type: 'warning', message: 'Loopscript is not answering', detail: 'It may only need a moment. If it is writing to your printer, wait.', buttons: ['Wait', 'Start Again'], defaultId: 0, cancelId: 0, signal: asking.signal })
+      .then(({ response }) => { asking = null; if (response && !w.isDestroyed()) webContents.forcefullyCrashRenderer() }).catch(() => { asking = null })
+  })
+  w.on('responsive', () => asking?.abort())
+  // The page holds on to its window while it writes to a board. Say so, instead of not reacting.
+  webContents.on('will-prevent-unload', (e) => {
+    const answer = selfTest ? 0 : dialog.showMessageBoxSync(w, { type: 'warning', message: 'Loopscript is still working on your board', detail: 'If you stop now, the board may not start until you install again.', buttons: ['Keep Going', 'Stop Anyway'], defaultId: 0, cancelId: 0 })
+    if (answer === 1) e.preventDefault()
+  })
+}
 
 /** Open a handwriting file (.loophand) that was double-clicked or dropped on the app. */
 let waiting = null
@@ -65,7 +123,7 @@ async function openHand(file) {
   let text
   try { if (fs.statSync(file).size > 20e6) return; text = fs.readFileSync(file, 'utf8') } catch { return }
   if (!win) await open('/handwriting'); else go('/handwriting')
-  await win.webContents.executeJavaScript(`window.loopscriptFile = ${JSON.stringify(text)}; window.dispatchEvent(new Event('loopscript:file'))`)
+  await win?.webContents.executeJavaScript(`window.loopscriptFile = ${JSON.stringify(text)}; window.dispatchEvent(new Event('loopscript:file'))`)
 }
 
 function setUpPrinterAccess(ses) {
@@ -85,14 +143,16 @@ function setUpPrinterAccess(ses) {
       await dialog.showMessageBox(win, { type: 'info', message: `No ${name} found`, detail: arduino ? 'Plug the Arduino into this computer with its USB cable, then press the button again. If it still does not show up, try another cable. Many only carry power.' : 'Turn the printer on and plug in its USB cable, then press the button again. If it still does not show up, try another cable. Many only carry power.' })
       return
     }
-    if (usb.length === 1) { choose(usb[0].portId); return }
+    if (usb.length === 1) { stayAwake(); choose(usb[0].portId); return }
     const { response } = await dialog.showMessageBox(win, { type: 'question', message: `Which one is the ${name}?`, detail: 'A printer and a copy of an Arduino can have the same name here. If you are not sure, unplug the other one and press the button again.', buttons: [...usb.map((p) => `${kind(p)} (${p.portName})`), 'Cancel'], cancelId: usb.length, noLink: true })
+    if (usb[response]) stayAwake()
     choose(usb[response]?.portId ?? '')
   })
 }
 
 function open(page = '/studio') {
   win = new BrowserWindow({ width: 1360, height: 880, minWidth: 420, minHeight: 560, show: !selfTest, title: 'Loopscript', backgroundColor: '#FFFFFF', autoHideMenuBar: false, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false } })
+  recover(win)
   win.on('closed', () => { win = null })
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://')) void shell.openExternal(url)
@@ -149,7 +209,7 @@ async function runSelfTest() {
   const result = { version: app.getVersion(), platform: process.platform, arch: process.arch, pages: {}, errors: [] }
   const js = (code) => win.webContents.executeJavaScript(code)
   const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-  const until = async (code) => { for (let i = 0; i < 80; i++) { if (await js(code)) return true; await wait(250) } return false }
+  const until = async (code) => { for (let i = 0; i < 80; i++) { if (await js(code).catch(() => false)) return true; await wait(250) } return false }
   try {
     const loaded = open('/setup/check')
     win.webContents.on('console-message', (e) => { if (e.level === 'error') result.errors.push(e.message) })
@@ -165,9 +225,14 @@ async function runSelfTest() {
     for (const [name, to, want] of [['studio', '/studio', 'Write cards'], ['handwriting', '/handwriting', 'your own handwriting'], ['pens', '/pens', 'your exact pen'], ['printers', '/printers', 'Ender 3'], ['build', '/build', 'Build the machine'], ['home', '/', 'endless loop'], ['install', '/install', 'orange arrows'], ['safety', '/safety', 'wall voltage'], ['terms', '/terms', 'No warranty'], ['privacy', '/privacy', 'never uploaded'], ['licenses', '/licenses', 'Open source software, in full']]) { go(to); result.pages[name] = await until(`document.body.innerText.replace(/\\s+/g, ' ').includes(${JSON.stringify(want)})`) }
     go('/machine'); result.pages.machine = await until(`!!document.querySelector('canvas')`)
     result.files = await js(`Promise.all(['loopscript-422.bin','loopscript-427.bin','loopscript-114.bin','boot-114.bin','helper-uno.bin','loopscript-setup-guide.pdf','LICENSE.txt'].map((f) => fetch('./downloads/firmware/' + f).then((r) => r.ok && r.arrayBuffer()).then((b) => b.byteLength)))`)
+    // the page crashes, and comes back with what was saved
+    await js(`localStorage.setItem('loopscript.test', 'kept')`); await wait(1500)
+    win.webContents.forcefullyCrashRenderer(); await wait(1500)
+    result.recovered = await until(`!!document.querySelector('h1, canvas') && localStorage.getItem('loopscript.test') === 'kept'`)
+    stayAwake(); result.awake = powerSaveBlocker.isStarted(awake)
     result.outside = await js(`fetch('app://loopscript/..%2f..%2fpackage.json').then((r) => r.status)`)
   } catch (e) { result.errors.push(String(e)) }
-  result.ok = Object.values(result.pages).every(Boolean) && Object.keys(result.pages).length === 13 && result.agreement === true && result.serial === true && result.font === true && result.practice === true && result.files?.every((n) => n > 500) === true && result.outside === 404 && !result.errors.length
+  result.ok = Object.values(result.pages).every(Boolean) && Object.keys(result.pages).length === 13 && result.agreement === true && result.serial === true && result.font === true && result.practice === true && result.recovered === true && result.awake === true && result.files?.every((n) => n > 500) === true && result.outside === 404 && !result.errors.length
   fs.writeFileSync(selfTest, JSON.stringify(result, null, 2))
   app.exit(result.ok ? 0 : 1)
 }
@@ -177,9 +242,12 @@ app.on('open-file', (e, file) => { e.preventDefault(); void openHand(file) })
 app.on('activate', () => { if (!win && app.isReady()) void open() })
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
 app.whenReady().then(() => {
-  protocol.handle('app', serve)
+  protocol.handle('app', async (request) => {
+    try { return await serve(request) } catch (e) { note('file', e); return new Response('Not found', { status: 404 }) }
+  })
+  app.on('child-process-gone', (_e, d) => { if (d.reason !== 'clean-exit') note(`${d.type} stopped`, d.reason) }) // Chromium starts these again by itself
   setUpPrinterAccess(session.defaultSession)
   buildMenu()
   const file = waiting ?? handIn(process.argv)
-  if (selfTest) void runSelfTest(); else if (file || !settleIn()) { void (file ? openHand(file) : open()); void checkChip() }
+  if (selfTest) void runSelfTest(); else if (file || !settleIn()) { void (file ? openHand(file) : open()); checkChip().catch((e) => note('chip', e)) }
 })
